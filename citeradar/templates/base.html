@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ meta_description }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ meta_description }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+  {{ json_ld_scripts | safe }}
+  {% if public.cloudflare_beacon_token %}
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ public.cloudflare_beacon_token }}"}'></script>
+  {% endif %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="/" class="brand-mark" aria-label="CiteRadar Home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#1D1F18"/>
+          <circle cx="12" cy="12" r="6" stroke="#F6F5F0" stroke-width="1.5"/>
+          <path d="M12 6V12L16 14.5" stroke="#F7A501" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="1.75" fill="#F7A501"/>
+        </svg>
+        <span>CiteRadar</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/" class="{% if active_nav == 'home' %}active{% endif %}">GEO Auditor</a>
+        <a href="/tracker" class="{% if active_nav == 'tracker' %}active{% endif %}">Prompt Tracker</a>
+        <a href="/compare" class="{% if active_nav == 'compare' %}active{% endif %}">Compare</a>
+        <a href="https://github.com/iznawtthere/citeradar" target="_blank" rel="noopener">GitHub (MIT)</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="/tracker" class="btn btn-secondary btn-sm">Open Tracker</a>
+        <a href="/#audit-form" class="btn btn-primary btn-sm">Audit a URL</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <div class="brand-mark mb-12">CiteRadar</div>
+        <p style="margin: 0 0 10px 0; max-width: 340px;">
+          Open-source GEO &amp; AEO citation monitoring and technical site auditing. Self-hosted, local SQLite, zero vendor lock-in.
+        </p>
+        <p class="mono" style="margin: 0; font-size: 12px;">
+          MIT License · Free &amp; Open Source
+        </p>
+      </div>
+      <div class="footer-col">
+        <h4>Tools</h4>
+        <ul>
+          <li><a href="/">GEO Readiness Auditor</a></li>
+          <li><a href="/tracker">Prompt Panel Citation Tracker</a></li>
+          <li><a href="/compare">CiteRadar vs Profound &amp; OtterlyAI</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>AI Crawlability Specs</h4>
+        <ul>
+          <li><a href="/llms.txt">/llms.txt</a></li>
+          <li><a href="/robots.txt">/robots.txt</a></li>
+          <li><a href="/sitemap.xml">/sitemap.xml</a></li>
+          <li><a href="/healthz">/healthz</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Open Source</h4>
+        <ul>
+          <li><a href="https://github.com/iznawtthere/citeradar" target="_blank" rel="noopener">Source on GitHub</a></li>
+          <li><a href="https://github.com/iznawtthere/citeradar/issues" target="_blank" rel="noopener">Report an Issue</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

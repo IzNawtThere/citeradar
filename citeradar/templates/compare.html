@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section-band">
+  <div class="container">
+    <div class="eyebrow"><span class="eyebrow-dot"></span>Honest Side-by-Side Comparison</div>
+    <h1 class="editorial-title">CiteRadar vs Profound, OtterlyAI, and Peec AI</h1>
+    <p class="lead">
+      Enterprise GEO suites start around $499 to $1,500+ per month with annual lock-in and focus purely on brand-mention telemetry.
+      CiteRadar pairs a free, zero-signup technical crawlability auditor (0–100 score + copy-paste fixes) with weekly multi-engine prompt monitoring starting at $19/month.
+    </p>
+
+    <div class="table-wrap mt-24">
+      {{ comparison_table_html | safe }}
+    </div>
+
+    <div class="grid-3 mt-24">
+      <article class="card">
+        <h3 class="card-title">Why Profound costs 25× more</h3>
+        <p class="small-muted" style="margin: 0;">Profound is engineered for Fortune 500 marketing orgs needing thousands of daily prompts, dedicated account managers, and custom enterprise SLAs. Indie SaaS products typically need 15–50 buyer prompts and weekly diffs—not a $6,000/yr contract.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">Why OtterlyAI skips code fixes</h3>
+        <p class="small-muted" style="margin: 0;">OtterlyAI tracks prompt visibility well, but leaves developers to diagnose why bots ignore their site. CiteRadar inspects <code>robots.txt</code>, <code>llms.txt</code>, SSR density, and JSON-LD first and writes exact copy-paste snippets.</p>
+      </article>
+      <article class="card">
+        <h3 class="card-title">Built for Agencies &amp; SaaS Makers</h3>
+        <p class="small-muted" style="margin: 0;">Run unlimited client URL audits free on the homepage to win deals, then track 10 client domains with up to 50 prompts each on the $149/mo Agency tier with 2-click self-serve cancellation.</p>
+      </article>
+    </div>
+
+    <div class="mt-24 inline-stack">
+      <a href="/#audit-form" class="btn btn-primary">Run Free GEO Audit</a>
+      <a href="/tracker" class="btn btn-dark">Inspect Prompt Tracker</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-band section-band-warm">
+  <div class="container">
+    <h2 class="section-title">Comparison FAQ</h2>
+    <div class="faq-list mt-16">
+      {% for q, a in faqs %}
+      <details class="faq-item" open>
+        <summary>{{ q }}</summary>
+        <p>{{ a }}</p>
+      </details>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

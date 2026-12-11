@@ -1,0 +1,474 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section-band">
+  <div class="container">
+    <div class="inline-stack" style="justify-content: space-between; margin-bottom: 16px;">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Prompt Panel Citation Tracker · SQLite WAL</div>
+        <h1 class="editorial-title" style="font-size: clamp(28px, 3.6vw, 40px); margin-bottom: 4px;">
+          {{ analytics.project.name }} <span class="mono small-muted" style="font-size: 18px;">({{ analytics.project.domain }})</span>
+        </h1>
+        <p class="small-muted" style="margin: 0;">
+          Tracking <strong>{{ analytics.prompts | length }}</strong> buyer prompts against
+          {% if analytics.project.competitors %}
+            {% for comp in analytics.project.competitors %}{{ comp.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+          {% else %}
+            no competitors yet
+          {% endif %}
+          {% if analytics.project.is_demo %}
+            · <span class="pill pill-warn">Demo Baseline Dataset</span>
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="inline-stack">
+        <form method="get" action="/tracker" class="inline-stack" style="margin: 0;">
+          <label for="project-switch" class="mono small-muted">Workspace:</label>
+          <select id="project-switch" name="project" class="select-field" style="width: auto;" onchange="this.form.submit()">
+            {% for p in projects %}
+            <option value="{{ p.id }}" {% if p.id == analytics.project.id %}selected{% endif %}>
+              {{ p.name }} ({{ p.domain }})
+            </option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+    </div>
+
+    {% if flash_error %}
+    <div class="alert alert-error" role="alert">{{ flash_error }}</div>
+    {% endif %}
+    {% if flash_notice %}
+    <div class="alert alert-success" role="status">{{ flash_notice }}</div>
+    {% endif %}
+    {% if analytics.summary and analytics.summary.error_count > 0 %}
+    <div class="alert alert-error" role="alert">
+      {{ analytics.summary.error_count }} engine check(s) returned an error in this run (for example, missing <code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code>, or <code>PERPLEXITY_API_KEY</code>). Expand "Inspect answers &amp; URLs" below for exact provider errors, or switch Execution Mode to Demo Simulation.
+    </div>
+    {% endif %}
+
+    <div class="card card-compact mb-16">
+      <div class="inline-stack" style="justify-content: space-between;">
+        <div class="inline-stack">
+          <span class="mono small-muted">LIVE ADAPTER STATUS:</span>
+          {% for eng_id, meta in engine_meta.items() %}
+            {% set configured = public.configured_engines[eng_id] %}
+            <span class="pill {% if configured %}pill-pass{% else %}pill-neutral{% endif %}">
+              {{ meta.short }}: {% if configured %}Key configured{% else %}No key (sim ready){% endif %}
+            </span>
+          {% endfor %}
+        </div>
+        <details>
+          <summary class="btn btn-secondary btn-sm" style="list-style: none;">+ New Brand Workspace</summary>
+          <div class="card mt-12" style="position: relative; z-index: 10; min-width: min(560px, 85vw);">
+            <h3 class="card-title">Create Tracked Brand Workspace</h3>
+            <form method="post" action="/tracker/projects" data-loading-label="Creating...">
+              <div class="grid-2">
+                <div>
+                  <label class="mono small-muted" for="new-brand-name">Brand Name</label>
+                  <input id="new-brand-name" name="name" class="input-field mt-12" placeholder="DockLedger" required>
+                </div>
+                <div>
+                  <label class="mono small-muted" for="new-brand-domain">Domain</label>
+                  <input id="new-brand-domain" name="domain" class="input-field mt-12" placeholder="dockledger.com" required>
+                </div>
+              </div>
+              <div class="grid-2 mt-12">
+                <div>
+                  <label class="mono small-muted" for="new-category">Product Category (for starter prompts)</label>
+                  <input id="new-category" name="category_hint" class="input-field mt-12" placeholder="Shopify landed cost calculator">
+                </div>
+                <div>
+                  <label class="mono small-muted" for="new-competitors">Competitors (Name:domain, comma-separated)</label>
+                  <input id="new-competitors" name="competitors_raw" class="input-field mt-12" placeholder="Stocky:shopify.com, Cin7:cin7.com">
+                </div>
+              </div>
+              <label class="inline-stack mt-12 small-muted">
+                <input type="checkbox" name="seed_prompts" value="1" checked>
+                Auto-generate 10 high-intent buyer prompts for this brand
+              </label>
+              <div class="mt-16">
+                <button type="submit" class="btn btn-primary">Create Workspace</button>
+              </div>
+            </form>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    {% if analytics.summary %}
+    <div class="grid-4 mb-24">
+      <div class="stat-card">
+        <div class="stat-label">Linked Citation Rate</div>
+        <div class="stat-val">{{ analytics.summary.citation_rate_pct }}%</div>
+        <div class="stat-delta">
+          {% if analytics.diff_summary %}
+            {% set d = analytics.diff_summary.citation_rate_delta_pp %}
+            <span class="{% if d > 0 %}pill pill-pass{% elif d < 0 %}pill pill-fail{% else %}pill pill-neutral{% endif %}">
+              {% if d > 0 %}+{% endif %}{{ d }} pp vs prev run
+            </span>
+          {% else %}
+            <span class="small-muted">{{ analytics.summary.cited_count }} / {{ analytics.summary.valid_checks }} checks</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Brand Mention Rate</div>
+        <div class="stat-val">{{ analytics.summary.mention_rate_pct }}%</div>
+        <div class="stat-delta">
+          {% if analytics.diff_summary %}
+            {% set dm = analytics.diff_summary.mention_rate_delta_pp %}
+            <span class="{% if dm > 0 %}pill pill-pass{% elif dm < 0 %}pill pill-fail{% else %}pill pill-neutral{% endif %}">
+              {% if dm > 0 %}+{% endif %}{{ dm }} pp vs prev run
+            </span>
+          {% else %}
+            <span class="small-muted">{{ analytics.summary.mentioned_only_count }} unlinked mentions</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Brand Share-of-Voice</div>
+        <div class="stat-val">{{ analytics.summary.brand_sov_pct }}%</div>
+        <div class="stat-delta">
+          {% if analytics.diff_summary and analytics.diff_summary.sov_delta_pp is not none %}
+            {% set ds = analytics.diff_summary.sov_delta_pp %}
+            <span class="{% if ds > 0 %}pill pill-pass{% elif ds < 0 %}pill pill-fail{% else %}pill pill-neutral{% endif %}">
+              {% if ds > 0 %}+{% endif %}{{ ds }} pp SoV delta
+            </span>
+          {% else %}
+            <span class="small-muted">Across {{ analytics.sov_table | length }} tracked brands</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Run Mode &amp; Cost</div>
+        <div class="stat-val">${{ "%.2f"|format(analytics.summary.estimated_cost_usd) }}</div>
+        <div class="stat-delta">
+          <span class="pill {% if analytics.current_run.mode == 'live' %}pill-pass{% else %}pill-warn{% endif %}">
+            {{ analytics.current_run.mode | upper }} · {{ analytics.summary.total_checks }} checks
+          </span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Run Panel Check & Snapshot Selector -->
+    <div class="card mb-24">
+      <div class="grid-2" style="align-items: start;">
+        <div>
+          <h3 class="card-title">Run Prompt Panel Check</h3>
+          <form method="post" action="/tracker/{{ analytics.project.id }}/run" data-loading-label="Querying AI engines...">
+            <div class="inline-stack mt-12">
+              {% for eng_id, meta in engine_meta.items() %}
+              <label class="inline-stack small-muted" style="gap: 5px;">
+                <input type="checkbox" name="engines" value="{{ eng_id }}" checked>
+                {{ meta.short }}
+              </label>
+              {% endfor %}
+            </div>
+            <div class="grid-2 mt-12">
+              <div>
+                <label class="mono small-muted" for="run-mode">Execution Mode</label>
+                <select id="run-mode" name="mode" class="select-field mt-12">
+                  <option value="simulated">Demo Simulation (offline, $0 API cost)</option>
+                  <option value="live">Live Engine APIs (uses configured keys)</option>
+                </select>
+              </div>
+              <div>
+                <label class="mono small-muted" for="run-label">Run Label (optional)</label>
+                <input id="run-label" name="run_label" class="input-field mt-12" placeholder="2026-W51">
+              </div>
+            </div>
+            <div class="mt-16 inline-stack">
+              <button type="submit" class="btn btn-primary">Run {{ analytics.prompts | selectattr('is_active') | list | length }} Prompts Now</button>
+              {% if analytics.current_run %}
+              <a href="/tracker/{{ analytics.project.id }}/export.csv?run_id={{ analytics.current_run.id }}" class="btn btn-secondary">Export Run CSV</a>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+
+        <div>
+          <h3 class="card-title">Compare Weekly Snapshots</h3>
+          {% if analytics.runs %}
+          <form method="get" action="/tracker" class="mt-12">
+            <input type="hidden" name="project" value="{{ analytics.project.id }}">
+            <div class="grid-2">
+              <div>
+                <label class="mono small-muted" for="run-select">Current Run</label>
+                <select id="run-select" name="run_id" class="select-field mt-12" onchange="this.form.submit()">
+                  {% for r in analytics.runs %}
+                  <option value="{{ r.id }}" {% if analytics.current_run and r.id == analytics.current_run.id %}selected{% endif %}>
+                    #{{ r.id }} · {{ r.run_label }} ({{ r.citation_rate_pct }}% cited)
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label class="mono small-muted" for="compare-select">Baseline Run</label>
+                <select id="compare-select" name="compare_run_id" class="select-field mt-12" onchange="this.form.submit()">
+                  <option value="">Auto (Previous Run)</option>
+                  {% for r in analytics.runs %}
+                  <option value="{{ r.id }}" {% if analytics.previous_run and r.id == analytics.previous_run.id %}selected{% endif %}>
+                    #{{ r.id }} · {{ r.run_label }} ({{ r.citation_rate_pct }}% cited)
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          </form>
+          {% else %}
+          <p class="small-muted mt-12">No runs recorded yet for this workspace. Trigger your first run on the left.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if analytics.current_run %}
+    <div class="grid-2 mb-24">
+      <!-- Weekly Trend Diffs -->
+      <div class="card">
+        <div class="eyebrow">Weekly Trend Diff</div>
+        {% if analytics.diff_summary %}
+        <h3 class="card-title">vs {{ analytics.diff_summary.previous_label }}</h3>
+        <div class="inline-stack mb-16">
+          <span class="pill pill-pass tabular">+{{ analytics.diff_summary.gained_count }} gained</span>
+          <span class="pill pill-fail tabular">−{{ analytics.diff_summary.lost_count }} dropped</span>
+        </div>
+
+        {% if analytics.diff_summary.gained_items %}
+        <div class="mono small-muted mb-12">NEW CITATIONS / MENTIONS GAINED</div>
+        <ul style="margin: 0 0 14px 0; padding-left: 18px; font-size: 13.5px;">
+          {% for item in analytics.diff_summary.gained_items %}
+          <li>
+            <strong>{{ item.engine }}</strong>: "{{ item.prompt_text[:56] }}{% if item.prompt_text|length > 56 %}...{% endif %}"
+            <span class="mono small-muted">({{ item.from_status }} → {{ item.to_status }})</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if analytics.diff_summary.lost_items %}
+        <div class="mono small-muted mb-12">DROPPED CITATIONS</div>
+        <ul style="margin: 0; padding-left: 18px; font-size: 13.5px;">
+          {% for item in analytics.diff_summary.lost_items %}
+          <li>
+            <strong>{{ item.engine }}</strong>: "{{ item.prompt_text[:56] }}{% if item.prompt_text|length > 56 %}...{% endif %}"
+            <span class="mono small-muted">({{ item.from_status }} → {{ item.to_status }})</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% else %}
+        <h3 class="card-title">Baseline Established</h3>
+        <p class="small-muted">Run a second check next week (or trigger another snapshot now) to compute week-over-week citation diffs.</p>
+        {% endif %}
+      </div>
+
+      <!-- Engine Breakdown -->
+      <div class="card">
+        <div class="eyebrow">By AI Engine</div>
+        <h3 class="card-title">Engine Citation Breakdown</h3>
+        <div class="table-wrap mt-12">
+          <table>
+            <thead>
+              <tr>
+                <th>Engine</th>
+                <th>Linked Cited</th>
+                <th>Mentioned</th>
+                <th>Avg Latency</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for eng in analytics.engine_breakdown %}
+              <tr>
+                <td><strong>{{ eng.label }}</strong></td>
+                <td class="tabular">{{ eng.citation_rate_pct }}% ({{ eng.cited_count }}/{{ eng.checks }})</td>
+                <td class="tabular">{{ eng.mention_rate_pct }}%</td>
+                <td class="mono tabular">{{ eng.avg_latency_ms }} ms</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Competitor Share of Voice -->
+    <div class="card mb-24">
+      <div class="eyebrow">Competitor Share-of-Voice (SoV)</div>
+      <h3 class="card-title">Who AI engines cite across your {{ analytics.prompts | length }}-prompt panel</h3>
+      <div class="table-wrap mt-12">
+        <table>
+          <thead>
+            <tr>
+              <th>Brand</th>
+              <th>Domain</th>
+              <th>Mentions</th>
+              <th>Linked Citations</th>
+              <th>Citation Rate</th>
+              <th>Share of Voice</th>
+              <th>Weekly Delta</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in analytics.sov_table %}
+            <tr class="{% if row.is_brand %}highlight-row{% endif %}">
+              <td>
+                <strong>{{ row.name }}</strong>
+                {% if row.is_brand %}<span class="pill pill-pass" style="margin-left: 6px;">You</span>{% endif %}
+              </td>
+              <td class="mono small-muted">{{ row.domain }}</td>
+              <td class="tabular">{{ row.mentions }}</td>
+              <td class="tabular">{{ row.linked_citations }}</td>
+              <td class="tabular">{{ row.citation_rate_pct }}%</td>
+              <td class="tabular" style="min-width: 150px;">
+                <div class="inline-stack" style="gap: 8px;">
+                  <div class="bar-track" style="width: 80px;">
+                    <div class="bar-fill {% if row.is_brand %}pass{% endif %}" style="width: {{ row.sov_pct | round | int }}%;"></div>
+                  </div>
+                  <strong>{{ row.sov_pct }}%</strong>
+                </div>
+              </td>
+              <td class="mono tabular">
+                {% if row.sov_delta_pp is not none %}
+                  <span class="{% if row.sov_delta_pp > 0 %}pill pill-pass{% elif row.sov_delta_pp < 0 %}pill pill-fail{% else %}pill pill-neutral{% endif %}">
+                    {% if row.sov_delta_pp > 0 %}+{% endif %}{{ row.sov_delta_pp }} pp
+                  </span>
+                {% else %}
+                  <span class="small-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Prompt Panel Matrix -->
+    <div class="card mb-24">
+      <div class="inline-stack" style="justify-content: space-between; margin-bottom: 12px;">
+        <div>
+          <div class="eyebrow">Prompt Panel Matrix</div>
+          <h3 class="card-title" style="margin: 0;">Per-Prompt Citations, Ranks &amp; GEO Action Hints</h3>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Buyer Prompt</th>
+              {% for eng in analytics.current_run.engines %}
+              <th>{{ engine_meta[eng].short if eng in engine_meta else eng }}</th>
+              {% endfor %}
+              <th>Evidence &amp; Action</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in analytics.prompt_matrix %}
+            <tr>
+              <td style="max-width: 310px;">
+                <div style="font-weight: 500; color: var(--ink);">{{ row.prompt_text }}</div>
+                <span class="pill pill-neutral mt-12">{{ row.category }}</span>
+              </td>
+              {% for eng in analytics.current_run.engines %}
+                {% set cell = row.cells.get(eng) %}
+                <td class="tabular">
+                  {% if cell %}
+                    {% if cell.mention_status == 'cited_with_link' %}
+                      <span class="pill pill-pass">Cited{% if cell.brand_rank %} #{{ cell.brand_rank }}{% endif %}</span>
+                    {% elif cell.mention_status == 'mentioned_no_link' %}
+                      <span class="pill pill-warn">Mentioned{% if cell.brand_rank %} #{{ cell.brand_rank }}{% endif %}</span>
+                    {% elif cell.mention_status == 'error' %}
+                      <span class="pill pill-fail" title="{{ cell.error_message }}">Error</span>
+                    {% else %}
+                      <span class="pill pill-fail">Absent</span>
+                    {% endif %}
+                    {% if cell.delta_type == 'gained' %}
+                      <div class="mono small-muted" style="color: var(--pass-ink); margin-top: 4px;">↑ gained</div>
+                    {% elif cell.delta_type == 'lost' %}
+                      <div class="mono small-muted" style="color: var(--fail-ink); margin-top: 4px;">↓ dropped</div>
+                    {% endif %}
+                  {% else %}
+                    <span class="small-muted">—</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+              <td style="max-width: 330px;">
+                {% if row.gap_hint %}
+                <div class="small-muted" style="margin-bottom: 6px;">{{ row.gap_hint }}</div>
+                {% endif %}
+                <details>
+                  <summary class="mono" style="font-size: 12px; cursor: pointer;">Inspect answers &amp; URLs</summary>
+                  <div class="mt-12" style="font-size: 12.5px;">
+                    {% for eng in analytics.current_run.engines %}
+                      {% set cell = row.cells.get(eng) %}
+                      {% if cell %}
+                      <div style="margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+                        <strong>{{ engine_meta[eng].short if eng in engine_meta else eng }}</strong>
+                        <span class="mono small-muted">({{ cell.mode }})</span>:
+                        {% if cell.error_message %}
+                          <div style="color: var(--fail-ink);">{{ cell.error_message }}</div>
+                        {% else %}
+                          <div>{{ cell.answer_excerpt }}</div>
+                          {% if cell.cited_urls %}
+                          <div class="mono small-muted mt-12">
+                            URLs: {% for u in cell.cited_urls %}<a href="{{ u.url }}" target="_blank" rel="noopener">{{ u.url }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+                          </div>
+                          {% endif %}
+                        {% endif %}
+                      </div>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                </details>
+              </td>
+              <td>
+                <form method="post" action="/tracker/{{ analytics.project.id }}/prompts/{{ row.prompt_id }}/delete" style="margin: 0;">
+                  <button type="submit" class="btn btn-secondary btn-sm" title="Delete prompt">×</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Add Prompts (10-50 prompt panel management) -->
+    <div class="card">
+      <h3 class="card-title">Manage Prompt Panel ({{ analytics.prompts | length }} / 50 prompts)</h3>
+      <p class="small-muted" style="margin-top: 0;">Add one buyer prompt or paste multiple lines (one per line).</p>
+      <form method="post" action="/tracker/{{ analytics.project.id }}/prompts">
+        <div class="grid-2">
+          <div>
+            <label class="mono small-muted" for="prompt-text">Buyer Prompt(s)</label>
+            <textarea id="prompt-text" name="prompt_text" rows="3" class="textarea-field mt-12" placeholder="What is the best alternative to Profound for indie SaaS?" required></textarea>
+          </div>
+          <div>
+            <label class="mono small-muted" for="prompt-category">Category</label>
+            <select id="prompt-category" name="category" class="select-field mt-12">
+              <option value="category_best">Category Best-of</option>
+              <option value="alternatives">Alternatives</option>
+              <option value="comparison">Head-to-Head Comparison</option>
+              <option value="pricing">Pricing / Value</option>
+              <option value="use_case">Use Case / How-to</option>
+            </select>
+            <div class="mt-16">
+              <button type="submit" class="btn btn-dark">Add to Prompt Panel</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="container">
+    <div class="eyebrow"><span class="eyebrow-dot"></span>Open-Source GEO / AEO Citation Monitor &amp; Site Auditor · MIT License</div>
+    <h1 class="editorial-title">Measure whether AI search engines actually cite your product.</h1>
+    <p class="lead">
+      CiteRadar audits any live URL in under 3 seconds across 6 machine-crawlability checks (0–100 score) and tracks
+      your buyer prompts across Claude, ChatGPT Search, and Perplexity—free, self-hosted, and open source instead of $500+/month enterprise contracts.
+    </p>
+
+    <div id="audit-form" class="auditor-box">
+      {% if error_message %}
+      <div class="alert alert-error" role="alert">{{ error_message }}</div>
+      {% endif %}
+
+      <form method="post" action="/audit" data-loading-label="Crawling site...">
+        <label for="audit-url-input" class="mono" style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--ink);">
+          FREE INSTANT GEO READINESS AUDITOR (NO SIGNUP REQUIRED)
+        </label>
+        <div class="auditor-form-row">
+          <input
+            id="audit-url-input"
+            name="url"
+            type="text"
+            class="input-field auditor-url-input"
+            placeholder="https://yourproduct.com"
+            value="{{ prefill_url or '' }}"
+            required
+          >
+          <button type="submit" class="btn btn-primary">Audit GEO Readiness</button>
+        </div>
+      </form>
+
+      <div class="auditor-presets">
+        <span>Try live URLs:</span>
+        <button type="button" class="preset-chip" data-preset-url="https://posthog.com">posthog.com</button>
+        <button type="button" class="preset-chip" data-preset-url="https://resend.com">resend.com</button>
+        <button type="button" class="preset-chip" data-preset-url="{{ public.base_url }}">{{ public.base_url | replace("https://", "") | replace("http://", "") }}</button>
+        <span style="margin-left: auto;" class="mono">Checks robots.txt · llms.txt · SSR density · JSON-LD · tables · sitemap</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-band">
+  <div class="container">
+    <div class="eyebrow">6 Deterministic Checks · 100-Point Rubric</div>
+    <h2 class="section-title">Why AI answer engines skip otherwise good SaaS sites</h2>
+    <p class="lead">
+      ChatGPT Search, Perplexity, and Claude retrieve pages differently than classic Google rankings. Every audit measures exact technical evidence and writes copy-paste fixes tailored to your domain.
+    </p>
+
+    <div class="grid-3">
+      <article class="card card-compact">
+        <div class="mono small-muted">01 · 20 POINTS</div>
+        <h3 class="card-title mt-12">robots.txt AI Bot Access</h3>
+        <p style="margin: 0;">Verifies explicit allow rules for <code>OAI-SearchBot</code>, <code>PerplexityBot</code>, <code>ClaudeBot</code>, and <code>ChatGPT-User</code> plus a valid <code>Sitemap:</code> line.</p>
+      </article>
+      <article class="card card-compact">
+        <div class="mono small-muted">02 · 15 POINTS</div>
+        <h3 class="card-title mt-12">/llms.txt Markdown Spec</h3>
+        <p style="margin: 0;">Confirms <code>/llms.txt</code> serves real Markdown (not an HTML SPA fallback) with pricing, capabilities, and canonical URLs.</p>
+      </article>
+      <article class="card card-compact">
+        <div class="mono small-muted">03 · 25 POINTS</div>
+        <h3 class="card-title mt-12">SSR Text Density</h3>
+        <p style="margin: 0;">Flags empty JavaScript <code>#root</code>/<code>#app</code> shells and measures visible server-rendered words and semantic heading hierarchy.</p>
+      </article>
+      <article class="card card-compact">
+        <div class="mono small-muted">04 · 20 POINTS</div>
+        <h3 class="card-title mt-12">JSON-LD Entity Graph</h3>
+        <p style="margin: 0;">Parses <code>SoftwareApplication</code> (offers + featureList), <code>FAQPage</code> question pairs, and <code>Organization</code> <code>sameAs</code> links.</p>
+      </article>
+      <article class="card card-compact">
+        <div class="mono small-muted">05 · 12 POINTS</div>
+        <h3 class="card-title mt-12">Tables &amp; Hard Numbers</h3>
+        <p style="margin: 0;">Checks for semantic HTML <code>&lt;table&gt;</code> comparisons and verifiable pricing/benchmark numbers that LLMs quote verbatim.</p>
+      </article>
+      <article class="card card-compact">
+        <div class="mono small-muted">06 · 8 POINTS</div>
+        <h3 class="card-title mt-12">sitemap.xml &amp; Canonical</h3>
+        <p style="margin: 0;">Validates XML structure in <code>/sitemap.xml</code> along with canonical URL and OpenGraph metadata.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section-band section-band-warm">
+  <div class="container">
+    <div class="grid-2" style="align-items: center;">
+      <div>
+        <div class="eyebrow">Prompt Panel Citation Tracker</div>
+        <h2 class="section-title">Track 10–50 buyer prompts across 3 AI engines every week</h2>
+        <p class="lead">
+          Auditing your HTML is step one. CiteRadar runs your exact buyer prompts across Claude Web Search, ChatGPT Search, and Perplexity Sonar, storing every answer, cited link, competitor Share-of-Voice, and week-over-week rank diff in SQLite.
+        </p>
+        <div class="inline-stack">
+          <a href="/tracker" class="btn btn-dark">Explore Live Tracker Workspace</a>
+          <a href="/compare" class="btn btn-secondary">Read Feature Comparison</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="mono small-muted mb-12">SAMPLE WEEKLY CITATION DIFF · CITERADAR PANEL</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Buyer Prompt</th>
+                <th>Claude</th>
+                <th>ChatGPT</th>
+                <th>Perplexity</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Best Profound alternative under $50/mo</td>
+                <td><span class="pill pill-pass">Cited #1</span></td>
+                <td><span class="pill pill-pass">Cited #1</span></td>
+                <td><span class="pill pill-warn">Mentioned</span></td>
+              </tr>
+              <tr>
+                <td>Audit llms.txt &amp; JSON-LD schema</td>
+                <td><span class="pill pill-pass">Cited #1</span></td>
+                <td><span class="pill pill-warn">Mentioned</span></td>
+                <td><span class="pill pill-pass">Cited #2</span></td>
+              </tr>
+              <tr>
+                <td>Track competitor SoV in Perplexity</td>
+                <td><span class="pill pill-fail">Absent</span></td>
+                <td><span class="pill pill-pass">Cited #2</span></td>
+                <td><span class="pill pill-warn">Mentioned</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-band">
+  <div class="container">
+    <div class="eyebrow">CiteRadar vs Enterprise GEO Suites</div>
+    <h2 class="section-title">Built for indie SaaS &amp; agencies, not $500+/mo procurement</h2>
+    <p class="lead">
+      Enterprise GEO platforms charge $499 to $1,500+ per month on annual contracts and hide technical diagnostics behind sales calls. CiteRadar publishes transparent prices and self-serve tools from day one.
+    </p>
+    <div class="table-wrap">
+      {{ comparison_table_html | safe }}
+    </div>
+  </div>
+</section>
+
+<section class="section-band section-band-warm">
+  <div class="container">
+    <div class="eyebrow">100% Free &amp; Open Source · MIT License</div>
+    <h2 class="section-title">Self-host in 60 seconds with zero subscriptions.</h2>
+    <p class="lead">
+      Clone the repository, run the 0–100 GEO Readiness Auditor with zero API keys, and optionally drop in your own Anthropic, OpenAI, or Perplexity keys for live prompt citation tracking. All run history stays in your local SQLite database.
+    </p>
+    <div class="inline-stack mt-16">
+      <a href="https://github.com/iznawtthere/citeradar" target="_blank" rel="noopener" class="btn btn-primary">Star &amp; Clone on GitHub</a>
+      <a href="/tracker" class="btn btn-secondary">Open Local Prompt Tracker</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-band">
+  <div class="container">
+    <div class="eyebrow">Frequently Asked Questions</div>
+    <h2 class="section-title">Direct answers before you sign up</h2>
+    <div class="faq-list mt-16">
+      {% for q, a in faqs %}
+      <details class="faq-item" {% if loop.first %}open{% endif %}>
+        <summary>{{ q }}</summary>
+        <p>{{ a }}</p>
+      </details>
+      {% endfor %}
+    </div>
+
+    {% if recent_audits %}
+    <div class="mt-24">
+      <div class="eyebrow">Recent Site Audits</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>URL</th>
+              <th>GEO Score</th>
+              <th>Report</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in recent_audits %}
+            <tr>
+              <td class="mono"><strong>{{ item.domain }}</strong></td>
+              <td class="mono small-muted">{{ item.url }}</td>
+              <td class="tabular">
+                <span class="pill {% if item.score >= 85 %}pill-pass{% elif item.score >= 60 %}pill-warn{% else %}pill-fail{% endif %}">
+                  {{ item.score }}/100 ({{ item.grade }})
+                </span>
+              </td>
+              <td><a href="/audit/{{ item.id }}">View report →</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

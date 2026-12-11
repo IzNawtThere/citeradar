@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section-band">
+  <div class="container">
+    <div class="inline-stack" style="justify-content: space-between; margin-bottom: 16px;">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>GEO Readiness Report · ID <span class="mono">{{ audit.id }}</span></div>
+        <h1 class="editorial-title" style="font-size: clamp(28px, 4vw, 40px); margin-bottom: 6px;">
+          {{ report.domain }}
+        </h1>
+        <p class="mono small-muted" style="margin: 0;">
+          Audited: <a href="{{ report.final_url }}" target="_blank" rel="noopener">{{ report.final_url }}</a>
+          · HTTP {{ report.http_status }} · {{ report.fetch_ms }} ms
+        </p>
+      </div>
+
+      <div class="inline-stack">
+        <form method="post" action="/audit" style="margin: 0;" data-loading-label="Re-running...">
+          <input type="hidden" name="url" value="{{ report.url }}">
+          <button type="submit" class="btn btn-secondary">Re-run Audit</button>
+        </form>
+        <a href="/tracker" class="btn btn-primary">Track Buyer Prompts →</a>
+      </div>
+    </div>
+
+    <div class="score-banner">
+      <div class="score-dial">
+        <div class="score-number">{{ report.score }}</div>
+        <div class="score-sub">OUT OF 100 · GRADE {{ report.grade }}</div>
+      </div>
+      <div>
+        <div class="inline-stack mb-12">
+          {% if report.score >= 85 %}
+          <span class="pill pill-pass">AI-Ready</span>
+          {% elif report.score >= 60 %}
+          <span class="pill pill-warn">Needs Fixes</span>
+          {% else %}
+          <span class="pill pill-fail">Low Visibility</span>
+          {% endif %}
+          <span class="mono small-muted">Title: {{ report.page_title }}</span>
+        </div>
+        <p style="margin: 0 0 12px 0; font-size: 16px; color: var(--ink); font-weight: 500;">
+          {{ report.verdict }}
+        </p>
+        <div class="inline-stack small-muted mono">
+          <span>SSR Words: <strong>{{ report.metrics.word_count }}</strong></span>
+          <span>·</span>
+          <span>Text Density: <strong>{{ report.metrics.text_density_pct }}%</strong></span>
+          <span>·</span>
+          <span>JSON-LD Types: <strong>{{ report.metrics.jsonld.types | join(', ') or 'None' }}</strong></span>
+          <span>·</span>
+          <span>Tables: <strong>{{ report.metrics.tables.structured_table_count }}</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-title mt-24">6-Signal Technical Diagnostic</h2>
+    <div class="grid-2 mt-16">
+      {% for check in report.checks %}
+      <article class="card card-compact">
+        <div class="inline-stack" style="justify-content: space-between; margin-bottom: 8px;">
+          <h3 class="card-title" style="margin: 0;">{{ check.title }}</h3>
+          <span class="pill pill-{{ check.status }} tabular">
+            {{ check.score }} / {{ check.max_score }}
+          </span>
+        </div>
+        <div class="bar-track mb-12">
+          {% set pct = (check.score / check.max_score * 100) | round | int if check.max_score else 0 %}
+          <div class="bar-fill {{ check.status }}" style="width: {{ pct }}%;"></div>
+        </div>
+        <p style="margin: 0 0 10px 0; font-weight: 500; color: var(--ink);">{{ check.summary }}</p>
+        <ul style="margin: 0; padding-left: 18px; color: var(--ink-body); font-size: 13.5px;">
+          {% for d in check.details %}
+          <li>{{ d }}</li>
+          {% endfor %}
+        </ul>
+      </article>
+      {% endfor %}
+    </div>
+
+    {% if report.metrics.bot_states %}
+    <div class="card mt-24">
+      <h3 class="card-title">Crawler Policy Matrix (/robots.txt)</h3>
+      <div class="inline-stack mt-12">
+        {% for bot, state in report.metrics.bot_states.items() %}
+        <span class="pill {% if state == 'explicit_allow' %}pill-pass{% elif state == 'implicit_allow' %}pill-warn{% else %}pill-fail{% endif %}">
+          {{ bot }}: {{ state | replace('_', ' ') }}
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="mt-24">
+      <div class="eyebrow">Exact Copy-Paste Remediation</div>
+      <h2 class="section-title">
+        {% if report.fixes %}
+        {{ report.fixes | length }} Ready-to-Deploy Fix{% if report.fixes | length != 1 %}es{% endif %} for {{ report.domain }}
+        {% else %}
+        Zero Technical Gaps Detected
+        {% endif %}
+      </h2>
+
+      {% if report.fixes %}
+      <p class="lead">Generated directly from {{ report.domain }}'s extracted title, meta description, and heading structure.</p>
+      {% for fix in report.fixes %}
+      <div class="card mb-16">
+        <div class="inline-stack" style="justify-content: space-between; margin-bottom: 8px;">
+          <h3 class="card-title" style="margin: 0;">{{ fix.title }}</h3>
+          <span class="pill {% if fix.impact == 'High' %}pill-fail{% else %}pill-warn{% endif %}">{{ fix.impact }} Impact</span>
+        </div>
+        <p class="small-muted" style="margin: 0 0 14px 0;">{{ fix.reason }}</p>
+        <div class="code-window" style="margin-bottom: 0;">
+          <div class="code-window-bar">
+            <div class="code-window-meta">
+              <span class="window-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+              <span class="code-filename">{{ fix.filename }}</span>
+            </div>
+            <button type="button" class="copy-btn" data-copy-target="{{ fix.id }}-code">Copy</button>
+          </div>
+          <pre id="{{ fix.id }}-code"><code>{{ fix.code }}</code></pre>
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="alert alert-success">
+        All 6 technical GEO crawlability signals passed. Next step: monitor weekly buyer prompt citations in the <a href="/tracker">Prompt Tracker</a>.
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="auditor-box mt-24">
+      <form method="post" action="/audit" data-loading-label="Crawling...">
+        <label for="audit-url-input" class="mono" style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px;">
+          AUDIT ANOTHER URL
+        </label>
+        <div class="auditor-form-row">
+          <input id="audit-url-input" name="url" type="text" class="input-field auditor-url-input" placeholder="https://competitor.com" required>
+          <button type="submit" class="btn btn-primary">Run Audit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,29 @@
+app = "citeradar"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  CITERADAR_ENV = "production"
+  CITERADAR_BASE_URL = "https://citeradar.com"
+  CITERADAR_DB_PATH = "/data/citeradar.db"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/healthz"
+
+[[mounts]]
+  source = "citeradar_data"
+  destination = "/data"
