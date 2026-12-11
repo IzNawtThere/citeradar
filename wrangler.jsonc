@@ -1,0 +1,8 @@
+{
+  "name": "citeradar",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": "./site",
+    "html_handling": "auto-trailing-slash"
+  }
+}
