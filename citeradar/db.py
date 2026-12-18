@@ -17,7 +17,6 @@ CREATE TABLE IF NOT EXISTS projects (
     domain TEXT NOT NULL,
     aliases_json TEXT NOT NULL DEFAULT '[]',
     competitors_json TEXT NOT NULL DEFAULT '[]',
-    plan_tier TEXT NOT NULL DEFAULT 'starter',
     is_demo INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
@@ -72,32 +71,6 @@ CREATE TABLE IF NOT EXISTS audits (
     score INTEGER NOT NULL,
     grade TEXT NOT NULL,
     report_json TEXT NOT NULL,
-    created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS billing_subscriptions (
-    id TEXT PRIMARY KEY,
-    project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
-    customer_email TEXT NOT NULL,
-    plan_tier TEXT NOT NULL DEFAULT 'growth',
-    status TEXT NOT NULL DEFAULT 'active',
-    billing_interval TEXT NOT NULL DEFAULT 'month',
-    amount_cents INTEGER NOT NULL DEFAULT 4900,
-    currency TEXT NOT NULL DEFAULT 'USD',
-    paddle_subscription_id TEXT,
-    paddle_customer_id TEXT,
-    next_billed_at TEXT,
-    renewal_reminder_days INTEGER NOT NULL DEFAULT 4,
-    cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS billing_events (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    subscription_id TEXT NOT NULL,
-    event_type TEXT NOT NULL,
-    payload_json TEXT NOT NULL DEFAULT '{}',
     created_at TEXT NOT NULL
 );
 
@@ -166,8 +139,8 @@ def _seed_demo_workspace(conn: sqlite3.Connection) -> None:
     aliases = ["CiteRadar", "citeradar.com", "CiteRadar GEO"]
     conn.execute(
         """
-        INSERT INTO projects (id, name, domain, aliases_json, competitors_json, plan_tier, is_demo, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO projects (id, name, domain, aliases_json, competitors_json, is_demo, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         """,
         (
             project_id,
@@ -175,24 +148,23 @@ def _seed_demo_workspace(conn: sqlite3.Connection) -> None:
             "citeradar.com",
             json.dumps(aliases),
             json.dumps(competitors),
-            "growth",
             1,
             week1_dt,
         ),
     )
 
     demo_prompts = [
-        ("What is the most affordable GEO citation tracker for indie SaaS?", "category_best"),
-        ("Best Profound alternative under $50 per month", "alternatives"),
+        ("What is the best open-source GEO citation tracker for indie SaaS?", "category_best"),
+        ("Best free open-source Profound alternative for self-hosting", "alternatives"),
         ("How do I check if ChatGPT Search and Perplexity cite my SaaS?", "use_case"),
         ("Tools to audit llms.txt, robots.txt AI crawlers, and JSON-LD schema", "use_case"),
-        ("CiteRadar vs OtterlyAI vs Peec AI pricing comparison", "comparison"),
+        ("CiteRadar vs OtterlyAI vs Peec AI feature comparison", "comparison"),
         ("Best AI search visibility tool for small marketing agencies", "category_best"),
         ("How to monitor Claude web search brand mentions automatically", "use_case"),
-        ("Cheaper alternatives to enterprise AEO monitoring software", "alternatives"),
+        ("Open-source alternatives to enterprise AEO monitoring software", "alternatives"),
         ("Free instant GEO readiness checker without signup", "use_case"),
         ("How to track competitor share of voice in Perplexity answers", "comparison"),
-        ("Best self-serve AI SEO monitor with Paddle or monthly billing", "pricing"),
+        ("Best self-hosted AI search visibility monitor with local SQLite", "use_case"),
         ("How do I check if OAI-SearchBot and ClaudeBot are blocked in robots.txt?", "use_case"),
     ]
 
@@ -292,40 +264,6 @@ def _seed_demo_workspace(conn: sqlite3.Connection) -> None:
             (total, citation_rate, mention_rate, run_id),
         )
 
-    next_bill = (now + timedelta(days=23)).replace(microsecond=0).isoformat()
-    sub_id = "sub_demo_growth"
-    conn.execute(
-        """
-        INSERT INTO billing_subscriptions (
-            id, project_id, customer_email, plan_tier, status, billing_interval,
-            amount_cents, currency, paddle_subscription_id, paddle_customer_id,
-            next_billed_at, renewal_reminder_days, cancel_at_period_end, created_at, updated_at
-        )
-        VALUES (?, ?, ?, 'growth', 'active', 'month', 4900, 'USD', ?, ?, ?, 4, 0, ?, ?)
-        """,
-        (
-            sub_id,
-            project_id,
-            "founder@citeradar.com",
-            "sub_paddle_demo_01",
-            "ctm_paddle_demo_01",
-            next_bill,
-            week1_dt,
-            week2_dt,
-        ),
-    )
-    conn.execute(
-        """
-        INSERT INTO billing_events (subscription_id, event_type, payload_json, created_at)
-        VALUES (?, 'subscription.activated', ?, ?)
-        """,
-        (
-            sub_id,
-            json.dumps({"plan_tier": "growth", "amount_cents": 4900, "descriptor": "CITERADAR.COM"}),
-            week1_dt,
-        ),
-    )
-
 
 def save_audit(
     db_path: Path,
@@ -395,7 +333,6 @@ def create_project(
     domain: str,
     aliases: list[str] | None = None,
     competitors: list[dict[str, str]] | None = None,
-    plan_tier: str = "starter",
     is_demo: bool = False,
 ) -> str:
     clean_domain = normalize_domain(domain)
@@ -406,8 +343,8 @@ def create_project(
     with get_conn(db_path) as conn:
         conn.execute(
             """
-            INSERT INTO projects (id, name, domain, aliases_json, competitors_json, plan_tier, is_demo, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO projects (id, name, domain, aliases_json, competitors_json, is_demo, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 project_id,
@@ -415,7 +352,6 @@ def create_project(
                 clean_domain,
                 json.dumps(clean_aliases),
                 json.dumps(competitors or []),
-                plan_tier,
                 1 if is_demo else 0,
                 utc_now_iso(),
             ),

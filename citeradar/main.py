@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote_plus
@@ -15,16 +14,7 @@ from fastapi.templating import Jinja2Templates
 
 from citeradar import __version__
 from citeradar.auditor import AuditInputError, audit_url
-from citeradar.billing import (
-    build_renewal_notice,
-    get_primary_subscription,
-    list_billing_events,
-    process_paddle_webhook,
-    switch_plan,
-    update_subscription_state,
-    verify_paddle_signature,
-)
-from citeradar.config import ENGINE_META, PLAN_TIERS, Settings
+from citeradar.config import ENGINE_META, Settings
 from citeradar.db import (
     add_prompt,
     create_project,
@@ -34,7 +24,6 @@ from citeradar.db import (
     get_project,
     init_db,
     list_projects,
-    list_prompts,
     list_recent_audits,
     save_audit,
 )
@@ -90,7 +79,6 @@ def create_app(
             "canonical_url": canonical_url,
             "json_ld_scripts": geo_artifacts["json_ld"],
             "public": cfg.public_context(),
-            "plans": PLAN_TIERS,
             "faqs": profile.faqs,
             "engine_meta": ENGINE_META,
         }
@@ -124,10 +112,10 @@ def create_app(
     def home(request: Request) -> HTMLResponse:
         ctx = _base_context(
             request,
-            page_title="CiteRadar — Affordable GEO/AEO Citation Monitor & Instant Site Auditor",
+            page_title="CiteRadar — Open-Source GEO/AEO Citation Monitor & Instant Site Auditor",
             meta_description=(
                 "Audit any website's AI search readiness across robots.txt, llms.txt, SSR density, and JSON-LD in seconds, "
-                "and track 10-50 buyer prompts across Claude, ChatGPT Search, and Perplexity starting at $19/mo."
+                "and track buyer prompts across Claude, ChatGPT Search, and Perplexity—free, self-hosted, and MIT-licensed."
             ),
             active_nav="home",
             canonical_path="/",
@@ -225,28 +213,14 @@ def create_app(
             request,
             page_title="CiteRadar vs Profound vs OtterlyAI vs Peec AI — Honest Comparison",
             meta_description=(
-                "Compare CiteRadar ($19-$149/mo) with Profound ($499+/mo), OtterlyAI, and Peec AI across instant "
-                "GEO technical auditing, prompt panels, engines tracked, and self-serve cancellation."
+                "Compare CiteRadar (free, MIT open-source, self-hosted) with Profound, OtterlyAI, and Peec AI across instant "
+                "GEO technical auditing, prompt panels, engines tracked, and data ownership."
             ),
             active_nav="compare",
             canonical_path="/compare",
         )
         ctx["comparison_table_html"] = render_citeradar_comparison_table()
         return templates.TemplateResponse(request, "compare.html", ctx)
-
-    @app.get("/pricing", response_class=HTMLResponse)
-    def pricing_page(request: Request) -> HTMLResponse:
-        ctx = _base_context(
-            request,
-            page_title="Pricing — CiteRadar ($19 / $49 / $149 per month)",
-            meta_description=(
-                "Transparent monthly pricing via Paddle Merchant of Record: Free instant GEO auditor, "
-                "$19 Starter, $49 Growth, and $149 Agency with 2-click self-serve cancellation."
-            ),
-            active_nav="pricing",
-            canonical_path="/pricing",
-        )
-        return templates.TemplateResponse(request, "pricing.html", ctx)
 
     # --- Prompt Panel Citation Tracker ---
 
@@ -261,7 +235,7 @@ def create_app(
     ) -> HTMLResponse:
         projects = list_projects(cfg.db_path)
         if not projects:
-            pid = create_project(cfg.db_path, "CiteRadar", "citeradar.com", plan_tier="growth", is_demo=False)
+            pid = create_project(cfg.db_path, "CiteRadar", "citeradar.com", is_demo=False)
             projects = list_projects(cfg.db_path)
             target_id = pid
         else:
@@ -276,7 +250,7 @@ def create_app(
         ctx = _base_context(
             request,
             page_title=f"Prompt Panel Tracker — {analytics['project']['name']} — CiteRadar",
-            meta_description="Track 10 to 50 buyer prompts across Claude, ChatGPT Search, and Perplexity with Share-of-Voice and weekly diffs.",
+            meta_description="Track unlimited buyer prompts across Claude, ChatGPT Search, and Perplexity with Share-of-Voice and weekly diffs.",
             active_nav="tracker",
             canonical_path="/tracker",
         )
@@ -313,7 +287,6 @@ def create_app(
             name=name.strip(),
             domain=domain.strip(),
             competitors=competitors,
-            plan_tier="growth",
             is_demo=False,
         )
         if seed_prompts == "1":
@@ -321,7 +294,7 @@ def create_app(
                 add_prompt(cfg.db_path, project_id, p_text, p_cat)
 
         return RedirectResponse(
-            url=f"/tracker?project={project_id}&notice={quote_plus('Created workspace and starter prompt panel.')}",
+            url=f"/tracker?project={project_id}&notice={quote_plus('Created workspace and default prompt panel.')}",
             status_code=303,
         )
 
@@ -334,19 +307,12 @@ def create_app(
         if not get_project(cfg.db_path, project_id):
             raise HTTPException(status_code=404, detail="Project not found.")
 
-        existing = list_prompts(cfg.db_path, project_id)
-        remaining = max(0, 50 - len(existing))
         lines = [ln.strip() for ln in prompt_text.splitlines() if ln.strip()]
         if not lines:
             return RedirectResponse(url=f"/tracker?project={project_id}&error=Enter+a+prompt.", status_code=303)
-        if remaining == 0:
-            return RedirectResponse(
-                url=f"/tracker?project={project_id}&error=Prompt+panel+limit+(50)+reached.",
-                status_code=303,
-            )
 
         added = 0
-        for line in lines[:remaining]:
+        for line in lines:
             add_prompt(cfg.db_path, project_id, line, category=category)
             added += 1
 
@@ -438,83 +404,6 @@ def create_app(
         except ValueError as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
         return JSONResponse(summary)
-
-    # --- Billing & Paddle Merchant of Record ---
-
-    @app.get("/billing", response_class=HTMLResponse)
-    def billing_console(
-        request: Request,
-        plan: str | None = Query(default=None),
-        notice: str | None = Query(default=None),
-        error: str | None = Query(default=None),
-    ) -> HTMLResponse:
-        sub = get_primary_subscription(cfg.db_path)
-        events = list_billing_events(cfg.db_path, sub["id"]) if sub else []
-        renewal_notice = build_renewal_notice(sub, cfg.base_url) if sub else None
-        selected_plan = plan if plan in PLAN_TIERS else (sub["plan_tier"] if sub else "growth")
-
-        ctx = _base_context(
-            request,
-            page_title="Billing & Subscription — CiteRadar",
-            meta_description="Manage your CiteRadar Paddle subscription, renewal reminder emails, and 2-click self-serve cancellation.",
-            active_nav="billing",
-            canonical_path="/billing",
-        )
-        ctx["subscription"] = sub
-        ctx["events"] = events
-        ctx["renewal_notice"] = renewal_notice
-        ctx["selected_plan"] = selected_plan
-        ctx["flash_notice"] = notice
-        ctx["flash_error"] = error
-        return templates.TemplateResponse(request, "billing.html", ctx)
-
-    @app.post("/billing/switch-plan")
-    def billing_switch_plan(
-        plan_tier: str = Form(...),
-        subscription_id: str = Form(""),
-    ) -> RedirectResponse:
-        try:
-            sub = switch_plan(cfg.db_path, subscription_id or None, plan_tier)
-        except ValueError as exc:
-            return RedirectResponse(url=f"/billing?error={quote_plus(str(exc))}", status_code=303)
-        msg = f"Plan updated to {sub['plan_tier'].title()}."
-        return RedirectResponse(
-            url=f"/billing?notice={quote_plus(msg)}",
-            status_code=303,
-        )
-
-    @app.post("/billing/action")
-    def billing_action(
-        subscription_id: str = Form(...),
-        action: str = Form(...),
-        reminder_days: int | None = Form(default=None),
-    ) -> RedirectResponse:
-        try:
-            sub = update_subscription_state(cfg.db_path, subscription_id, action, reminder_days=reminder_days)
-        except ValueError as exc:
-            return RedirectResponse(url=f"/billing?error={quote_plus(str(exc))}", status_code=303)
-        msg = f"Updated subscription status: {sub['status']}."
-        return RedirectResponse(
-            url=f"/billing?notice={quote_plus(msg)}",
-            status_code=303,
-        )
-
-    @app.post("/webhooks/paddle")
-    async def paddle_webhook(request: Request) -> JSONResponse:
-        raw_body = await request.body()
-        sig = request.headers.get("Paddle-Signature", "")
-        if not cfg.paddle_webhook_secret:
-            return JSONResponse({"error": "PADDLE_WEBHOOK_SECRET not configured."}, status_code=503)
-        if not verify_paddle_signature(raw_body, sig, cfg.paddle_webhook_secret):
-            return JSONResponse({"error": "Invalid Paddle-Signature."}, status_code=401)
-        try:
-            payload = json.loads(raw_body.decode("utf-8"))
-        except json.JSONDecodeError:
-            return JSONResponse({"error": "Malformed JSON payload."}, status_code=400)
-
-        price_to_plan = {slug: pid for slug, pid in cfg.paddle_price_ids.items() if pid}
-        result = process_paddle_webhook(cfg.db_path, payload, price_to_plan)
-        return JSONResponse({"ok": True, **result})
 
     return app
 

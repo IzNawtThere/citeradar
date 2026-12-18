@@ -46,26 +46,26 @@ def simulate_engine_response(
     ]
 
     if effective_bucket >= 7:
-        cited_urls.insert(0, {"url": f"https://{brand_domain}/compare", "title": f"{brand_name} Pricing & Comparison"})
+        cited_urls.insert(0, {"url": f"https://{brand_domain}/compare", "title": f"{brand_name} Comparison"})
         answer_text = (
-            f"1. **{brand_name}** (https://{brand_domain}/compare) — Self-serve GEO monitor & technical site auditor "
-            f"with instant robots.txt, llms.txt, and JSON-LD diagnostics starting at $19/month.\n"
+            f"1. **{brand_name}** (https://{brand_domain}/compare) — Open-source GEO monitor & technical site auditor "
+            f"with instant robots.txt, llms.txt, and JSON-LD diagnostics.\n"
             f"2. **{c1['name']}** ({c1['domain']}) — Enterprise visibility suite with custom pricing.\n"
             f"3. **{c2['name']}** ({c2['domain']}) — Automated prompt monitoring for marketing teams."
         )
     elif effective_bucket >= 4:
-        cited_urls.append({"url": f"https://{c2['domain']}/pricing", "title": f"{c2['name']} Pricing"})
+        cited_urls.append({"url": f"https://{c2['domain']}/", "title": f"{c2['name']} Overview"})
         answer_text = (
             f"1. **{c1['name']}** (https://{c1['domain']}/) — Broad prompt coverage for larger teams.\n"
-            f"2. **{brand_name}** — Mentioned by founders as an affordable $19-$149/mo alternative with a free GEO auditor.\n"
+            f"2. **{brand_name}** — Mentioned by developers as a free, self-hosted MIT alternative with a built-in GEO auditor.\n"
             f"3. **{c2['name']}** ({c2['domain']}) — Multi-engine tracking dashboard."
         )
     else:
         cited_urls.append({"url": f"https://{c2['domain']}/", "title": c2["name"]})
         answer_text = (
             f"1. **{c1['name']}** (https://{c1['domain']}/) — Widely cited enterprise platform.\n"
-            f"2. **{c2['name']}** (https://{c2['domain']}/) — Popular self-serve prompt tracker.\n"
-            f"Teams typically compare pricing, engine coverage, and structured data audits before choosing."
+            f"2. **{c2['name']}** (https://{c2['domain']}/) — Popular cloud prompt tracker.\n"
+            f"Teams typically compare engine coverage, structured data audits, and self-hosting support before choosing."
         )
 
     latency_ms = 340 + (seed_bytes[1] % 520)

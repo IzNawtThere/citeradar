@@ -21,18 +21,18 @@ def build_citeradar_profile(base_url: str = "https://citeradar.com") -> GeoAppPr
         direct_answer_summary=(
             "CiteRadar is a free, MIT-licensed open-source GEO and AEO citation monitor and technical website auditor. "
             "It audits robots.txt, llms.txt, SSR text density, JSON-LD schema, and comparison tables "
-            "in under 3 seconds while tracking 10 to 50 buyer prompts across Claude, ChatGPT Search, and Perplexity."
+            "in under 3 seconds while tracking unlimited buyer prompts across Claude, ChatGPT Search, and Perplexity."
         ),
         category="DeveloperApplication",
         operating_system="Web, Self-Hosted (Python)",
         pricing_tiers=[
-            {"name": "Open Source (MIT)", "price": "0", "currency": "USD", "billing": " (self-hosted, BYO API keys)"},
+            {"name": "Open Source (MIT)", "price": "0", "currency": "USD", "note": " (self-hosted, zero subscriptions, BYO API keys)"},
         ],
         features=[
             "Instant 0-100 GEO Readiness Auditor inspecting OAI-SearchBot, PerplexityBot, and ClaudeBot access",
             "Live llms.txt, sitemap.xml, SSR word density, and SoftwareApplication/FAQPage JSON-LD verification",
             "Copy-paste tailored fixes generated directly from the crawled page metadata",
-            "10-50 buyer prompt citation tracker across Claude Web Search, OpenAI ChatGPT Search, and Perplexity Sonar",
+            "Unlimited buyer prompt citation tracker across Claude Web Search, OpenAI ChatGPT Search, and Perplexity Sonar (BYO API keys)",
             "Competitor Share-of-Voice ranking and week-over-week citation diff alerts stored in local SQLite (WAL)",
             "100% open source under the MIT License with zero vendor lock-in",
         ],
@@ -61,8 +61,8 @@ def build_citeradar_profile(base_url: str = "https://citeradar.com") -> GeoAppPr
             ),
             (
                 "How does CiteRadar compare to enterprise GEO suites like Profound or Peec AI?",
-                "Enterprise GEO suites typically charge $400 to $1,500+ per month on annual contracts. CiteRadar is self-hosted, "
-                "transparent, MIT-licensed, and pairs deterministic HTML/schema diagnostics with copy-paste fixes.",
+                "Enterprise GEO suites typically charge $400 to $1,500+ per month on annual contracts. CiteRadar is $0, self-hosted, "
+                "transparent, MIT-licensed with zero subscriptions, and pairs deterministic HTML/schema diagnostics with copy-paste fixes.",
             ),
         ],
         pages=["/", "/tracker", "/compare"],

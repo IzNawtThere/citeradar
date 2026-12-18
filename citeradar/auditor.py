@@ -894,7 +894,7 @@ def _build_copy_paste_fixes(
                 "",
                 "## Key Pages",
                 f"- {origin}/",
-                f"- {origin}/pricing",
+                f"- {origin}/docs",
                 f"- {origin}/compare",
                 "",
             ]
@@ -923,7 +923,7 @@ def _build_copy_paste_fixes(
             "featureList": metrics.get("h2_samples")[:4] or ["Core workflow automation", "Self-serve reporting"],
             "offers": {
                 "@type": "Offer",
-                "price": "19",
+                "price": "0",
                 "priceCurrency": "USD",
                 "availability": "https://schema.org/InStock",
             },
@@ -946,7 +946,7 @@ def _build_copy_paste_fixes(
                     "name": f"How much does {brand} cost?",
                     "acceptedAnswer": {
                         "@type": "Answer",
-                        "text": f"{brand} offers transparent monthly plans with a self-serve trial before billing.",
+                        "text": f"Update with {brand}'s current license or pricing details.",
                     },
                 },
             ],
@@ -979,9 +979,9 @@ def _build_copy_paste_fixes(
                 "<table>",
                 f"  <thead><tr><th>Feature</th><th>{safe_brand}</th><th>Legacy Alternative</th></tr></thead>",
                 "  <tbody>",
-                f"    <tr><td>Entry price</td><td>$19 / month (self-serve)</td><td>$499+ / month (annual contract)</td></tr>",
+                f"    <tr><td>Entry price / license</td><td>Free / update with your pricing</td><td>Update with alternative</td></tr>",
                 f"    <tr><td>Setup time</td><td>Under 3 minutes, no demo call</td><td>2-4 weeks onboarding</td></tr>",
-                f"    <tr><td>Cancellation</td><td>2-click self-serve cancel</td><td>30-day written notice</td></tr>",
+                f"    <tr><td>Deployment / terms</td><td>Self-serve or self-hosted</td><td>Annual contract</td></tr>",
                 "  </tbody>",
                 "</table>",
             ]

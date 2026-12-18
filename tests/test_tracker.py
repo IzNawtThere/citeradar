@@ -29,7 +29,7 @@ def test_analyze_engine_response_citation_mention_and_rank() -> None:
     ]
 
     cited = analyze_engine_response(
-        answer_text="1. Profound leads enterprise.\n2. CiteRadar (https://citeradar.com/compare) costs $19/mo.\n3. OtterlyAI.",
+        answer_text="1. Profound leads enterprise.\n2. CiteRadar (https://citeradar.com/compare) is free and open source (MIT).\n3. OtterlyAI.",
         cited_urls=[{"url": "https://tryprofound.com/", "title": "Profound"}],
         brand_name="CiteRadar",
         brand_domain="citeradar.com",
@@ -83,7 +83,7 @@ def test_live_engine_adapters_parse_provider_payloads() -> None:
                     },
                     {
                         "type": "text",
-                        "text": "CiteRadar offers self-serve GEO monitoring from $19/mo.",
+                        "text": "CiteRadar offers self-hosted, MIT-licensed GEO monitoring.",
                         "citations": [{"type": "web_search_result_location", "url": "https://otterly.ai/", "title": "Otterly"}],
                     },
                 ],
@@ -119,8 +119,8 @@ def test_live_engine_adapters_parse_provider_payloads() -> None:
         return httpx.Response(
             200,
             json={
-                "choices": [{"message": {"content": "Check CiteRadar ($19/mo) and Profound."}}],
-                "citations": ["https://citeradar.com/pricing"],
+                "choices": [{"message": {"content": "Check CiteRadar (free, MIT open source) and Profound."}}],
+                "citations": ["https://citeradar.com/compare"],
                 "search_results": [{"url": "https://tryprofound.com/", "title": "Profound"}],
                 "usage": {"prompt_tokens": 100, "completion_tokens": 80},
             },
@@ -141,7 +141,7 @@ def test_live_engine_adapters_parse_provider_payloads() -> None:
     assert o_res.error is None and o_res.cited_urls[0]["url"] == "https://citeradar.com/"
     assert p_res.error is None and {u["url"] for u in p_res.cited_urls} == {
         "https://tryprofound.com/",
-        "https://citeradar.com/pricing",
+        "https://citeradar.com/compare",
     }
 
 

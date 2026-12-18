@@ -76,7 +76,7 @@
               </div>
               <div class="grid-2 mt-12">
                 <div>
-                  <label class="mono small-muted" for="new-category">Product Category (for starter prompts)</label>
+                  <label class="mono small-muted" for="new-category">Product Category (for default prompts)</label>
                   <input id="new-category" name="category_hint" class="input-field mt-12" placeholder="Shopify landed cost calculator">
                 </div>
                 <div>
@@ -145,7 +145,7 @@
       </div>
 
       <div class="stat-card">
-        <div class="stat-label">Run Mode &amp; Cost</div>
+        <div class="stat-label">Run Mode &amp; Est. API Cost</div>
         <div class="stat-val">${{ "%.2f"|format(analytics.summary.estimated_cost_usd) }}</div>
         <div class="stat-delta">
           <span class="pill {% if analytics.current_run.mode == 'live' %}pill-pass{% else %}pill-warn{% endif %}">
@@ -443,9 +443,9 @@
     </div>
     {% endif %}
 
-    <!-- Add Prompts (10-50 prompt panel management) -->
+    <!-- Add Prompts (prompt panel management) -->
     <div class="card">
-      <h3 class="card-title">Manage Prompt Panel ({{ analytics.prompts | length }} / 50 prompts)</h3>
+      <h3 class="card-title">Manage Prompt Panel ({{ analytics.prompts | length }} prompts)</h3>
       <p class="small-muted" style="margin-top: 0;">Add one buyer prompt or paste multiple lines (one per line).</p>
       <form method="post" action="/tracker/{{ analytics.project.id }}/prompts">
         <div class="grid-2">

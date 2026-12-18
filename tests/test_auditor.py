@@ -38,7 +38,7 @@ def test_perfect_site_scores_near_100() -> None:
             "applicationCategory": "DeveloperApplication",
             "operatingSystem": "Web",
             "featureList": ["10ms query latency", "SQLite WAL storage"],
-            "offers": {"@type": "Offer", "price": "19", "priceCurrency": "USD"},
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
             "sameAs": ["https://github.com/metricpulse"],
         }
     )
@@ -50,7 +50,7 @@ def test_perfect_site_scores_near_100() -> None:
                 {
                     "@type": "Question",
                     "name": "How much does MetricPulse cost?",
-                    "acceptedAnswer": {"@type": "Answer", "text": "$19 per month self-serve."},
+                    "acceptedAnswer": {"@type": "Answer", "text": "Free ($0) and MIT-licensed for self-hosting."},
                 },
                 {
                     "@type": "Question",
@@ -72,7 +72,7 @@ def test_perfect_site_scores_near_100() -> None:
 
     prose = " ".join(
         [
-            "MetricPulse gives indie teams real-time uptime and latency telemetry for $19/month with 99.95% uptime SLA and 12ms median ingest."
+            "MetricPulse gives indie teams real-time uptime and latency telemetry for $0 self-hosted with 99.95% uptime SLA and 12ms median ingest."
         ]
         * 24
     )
@@ -80,7 +80,7 @@ def test_perfect_site_scores_near_100() -> None:
     <html lang="en">
       <head>
         <title>MetricPulse — Fast API Telemetry</title>
-        <meta name="description" content="Real-time API telemetry starting at $19/mo with 12ms ingest.">
+        <meta name="description" content="Real-time API telemetry, free and self-hosted with 12ms ingest.">
         <link rel="canonical" href="https://metricpulse.dev/">
         <meta property="og:title" content="MetricPulse">
         <meta property="og:description" content="Real-time API telemetry.">
@@ -98,7 +98,7 @@ def test_perfect_site_scores_near_100() -> None:
           <table>
             <thead><tr><th>Feature</th><th>MetricPulse</th><th>Datadog</th></tr></thead>
             <tbody>
-              <tr><td>Entry price</td><td>$19/month</td><td>$150+/month</td></tr>
+              <tr><td>Entry price</td><td>$0 (MIT)</td><td>$150+/month</td></tr>
               <tr><td>Setup time</td><td>2 minutes</td><td>3 days</td></tr>
             </tbody>
           </table>
@@ -123,21 +123,21 @@ def test_perfect_site_scores_near_100() -> None:
         [
             "# MetricPulse",
             "",
-            "> API telemetry for indie SaaS at $19/month with 12ms median ingest latency.",
+            "> API telemetry for indie teams at $0 self-hosted with 12ms median ingest latency.",
             "",
             "## Core Capabilities",
             "- Sub-25ms ingestion and SQLite retention",
-            "- Transparent $19/mo flat tier",
+            "- MIT-licensed, $0 self-hosted deployment",
             "",
             "## Key Pages",
             "- https://metricpulse.dev/",
-            "- https://metricpulse.dev/pricing",
+            "- https://metricpulse.dev/docs",
         ]
     )
     sitemap = """<?xml version="1.0" encoding="UTF-8"?>
     <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
       <url><loc>https://metricpulse.dev/</loc></url>
-      <url><loc>https://metricpulse.dev/pricing</loc></url>
+      <url><loc>https://metricpulse.dev/docs</loc></url>
     </urlset>"""
 
     client = _mock_client(
@@ -210,7 +210,10 @@ def test_blocked_spa_site_scores_low_and_emits_tailored_fixes() -> None:
     assert {"fix-robots", "fix-llms", "fix-jsonld", "fix-table", "fix-ssr"}.issubset(fix_ids)
     llms_fix = next(f for f in report.fixes if f.id == "fix-llms")
     assert "# GhostApp" in llms_fix.code
-    assert "https://ghostapp.io/pricing" in llms_fix.code
+    assert "https://ghostapp.io/docs" in llms_fix.code
+    for fix in report.fixes:
+        assert "$19" not in fix.code
+        assert "$499" not in fix.code
 
 
 def test_robots_txt_wildcard_and_specific_override() -> None:

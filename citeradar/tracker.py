@@ -127,20 +127,20 @@ def generate_buyer_prompts(
     category_hint: str,
     competitors: list[dict[str, str]],
 ) -> list[tuple[str, str]]:
-    """Generate 12 starter high-intent buyer prompts for a new tracked brand."""
+    """Generate 10 default high-intent buyer prompts for a new tracked brand."""
     cat = category_hint.strip() or "SaaS tool"
     comp1 = competitors[0]["name"] if competitors else "enterprise legacy tools"
     comp2 = competitors[1]["name"] if len(competitors) > 1 else comp1
     return [
         (f"What is the best {cat} for small teams and indie SaaS?", "category_best"),
-        (f"Best {comp1} alternative with transparent monthly pricing", "alternatives"),
+        (f"Best open-source or transparent {comp1} alternative", "alternatives"),
         (f"{brand_name} vs {comp1}: features, pricing, and tradeoffs", "comparison"),
-        (f"Affordable {cat} under $50 per month", "pricing"),
+        (f"Affordable or open-source {cat} alternatives", "pricing"),
         (f"How do startups choose between {brand_name} and {comp2}?", "comparison"),
-        (f"Self-serve {cat} without enterprise sales calls", "category_best"),
-        (f"Does {brand_name} have a free tier or trial?", "pricing"),
+        (f"Self-hosted or self-serve {cat} without enterprise sales calls", "category_best"),
+        (f"Does {brand_name} offer a free or self-hosted option?", "pricing"),
         (f"Top rated {cat} recommendations for agencies in 2026", "category_best"),
-        (f"Cheapest {comp1} alternatives that support self-serve cancellation", "alternatives"),
+        (f"Lightweight {comp1} alternatives without enterprise lock-in", "alternatives"),
         (f"Best way to automate {cat} workflows quickly", "use_case"),
     ]
 

@@ -21,7 +21,7 @@ class GeoAppProfile:
     direct_answer_summary: str  # 1-2 crisp sentences with concrete numbers for AEO
     category: str  # Schema.org applicationCategory e.g. "BusinessApplication"
     operating_system: str  # e.g. "Web"
-    pricing_tiers: list[dict[str, Any]]  # [{"name": "Starter", "price": "19", "currency": "USD"}]
+    pricing_tiers: list[dict[str, Any]]  # [{"name": "Open Source (MIT)", "price": "0", "currency": "USD"}]
     features: list[str]
     faqs: list[tuple[str, str]]  # [(question, direct_answer)]
     pages: list[str] = field(default_factory=lambda: ["/"])
@@ -97,11 +97,12 @@ def generate_llms_txt(profile: GeoAppProfile) -> str:
         for stat in profile.key_stats:
             lines.append(f"- {stat}")
 
-    lines.extend(["", "## Pricing"])
-    for tier in profile.pricing_tiers:
-        ccy = tier.get("currency", "USD")
-        billing = tier.get("billing", "/month")
-        lines.append(f"- **{tier['name']}**: {ccy} {tier['price']}{billing}")
+    if profile.pricing_tiers:
+        lines.extend(["", "## License & Cost"])
+        for tier in profile.pricing_tiers:
+            ccy = tier.get("currency", "USD")
+            note = tier.get("note", "")
+            lines.append(f"- **{tier['name']}**: {ccy} {tier['price']}{note}")
 
     lines.extend(["", "## Key Pages"])
     for p in profile.pages:

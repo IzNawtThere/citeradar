@@ -14,3 +14,7 @@ data/
 dist/
 build/
 *.egg-info/
+
+.wrangler/
+site/
+

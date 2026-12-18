@@ -2,7 +2,7 @@
 
 **Open-source GEO / AEO Website Readiness Auditor & AI Search Citation Monitor (MIT License).**
 
-Check whether ChatGPT Search, Perplexity, Claude, and Google AI Overviews can crawl, understand, and cite your site — without paying $500+/month for enterprise GEO suites. 100% free and self-hosted; bring your own API keys (or run the URL auditor with zero keys).
+Check whether ChatGPT Search, Perplexity, Claude, and Google AI Overviews can crawl, understand, and cite your site — without paying $500+/month for enterprise GEO suites. 100% free ($0, MIT-licensed, zero subscriptions or billing) and self-hosted; bring your own API keys (or run the URL auditor with zero keys).
 
 ## Core Features
 
@@ -18,7 +18,7 @@ Check whether ChatGPT Search, Perplexity, Claude, and Google AI Overviews can cr
    - Generates tailored copy-paste fixes (`robots.txt`, `llms.txt`, JSON-LD, comparison `<table>`, SSR scaffold) from the crawled domain.
 
 2. **Prompt Panel Citation Tracker (`/tracker`, `/api/tracker/{project_id}`)**
-   - Tracks 10–50 buyer prompts across **Claude + Web Search**, **OpenAI ChatGPT Search**, and **Perplexity Sonar** (plus an explicitly labeled deterministic demo simulation mode for offline testing).
+   - Tracks unlimited buyer prompts across **Claude + Web Search**, **OpenAI ChatGPT Search**, and **Perplexity Sonar** (plus an explicitly labeled deterministic demo simulation mode for offline testing).
    - Stores runs, raw answers, linked citations, unlinked brand mentions, rank positions, and competitor hits in SQLite (WAL mode).
    - Computes **Competitor Share-of-Voice (SoV)**, **Weekly Trend Diffs**, actionable GEO gap hints, and CSV exports.
 
